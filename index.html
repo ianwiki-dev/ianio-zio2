@@ -1,0 +1,1071 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#e9fff6">
+<title>ianwiki - zio 2</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e9fff6;color:#244f5d;font-family:Inter,"Arial Rounded MT Bold",Arial,"Noto Sans KR",sans-serif;touch-action:none}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 12% 8%,#fff 0,transparent 38%),radial-gradient(ellipse at 90% 90%,#bdece4 0,transparent 45%)}
+#game{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;z-index:3;top:clamp(9px,2vw,20px);left:clamp(9px,2vw,20px);right:clamp(9px,2vw,20px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.panel{background:rgba(255,255,255,.88);border:1px solid #fff;color:#245563;box-shadow:0 7px 24px #2d77721c,inset 0 1px #fff;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:17px;padding:9px 13px}
+.small{font-size:9px;letter-spacing:1.2px;font-weight:1000;color:#7b9b9e}
+.big{font-size:clamp(20px,3.6vw,26px);font-weight:1000;color:#244e5b;letter-spacing:-1px;margin-top:3px;font-variant-numeric:tabular-nums}
+#scorePanel{min-width:122px}
+#progressTrack{height:5px;margin-top:6px;border-radius:10px;background:#dceee8;overflow:hidden;box-shadow:inset 0 1px 2px #315b5522}
+#progressFill{height:100%;width:0;border-radius:10px;background:linear-gradient(90deg,#37d9be,#38aef4 70%,#8678fa);box-shadow:0 0 8px #48c9d488;transition:width .25s}
+#right{display:flex;gap:7px;pointer-events:auto;align-items:stretch}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+.hudbtn{background:linear-gradient(145deg,#fff,#e4f7f1);border:1px solid #fff;color:#347587;border-radius:14px;box-shadow:0 5px 17px #316b6820;font-size:18px;padding:10px 13px;font-weight:900}
+#leader{position:fixed;z-index:2;right:clamp(9px,2vw,20px);top:88px;width:clamp(124px,18vw,164px);padding:11px 12px;background:rgba(255,255,255,.86);border:1px solid #fff;border-radius:16px;box-shadow:0 7px 23px #316b681b;backdrop-filter:blur(16px);color:#285662;pointer-events:none}
+.leaderTitle{font-size:9px;letter-spacing:1.4px;color:#82a1a1;font-weight:1000;margin-bottom:8px}
+.leaderRow{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:850;color:#456c73;margin:7px 0;gap:5px}
+.leaderRow b{color:#315b64;font-variant-numeric:tabular-nums}
+.dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:6px;box-shadow:0 1px 3px #17384a33}
+#hint{position:fixed;z-index:2;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(255,255,255,.9);border:1px solid #fff;color:#527d83;box-shadow:0 5px 16px #316b6818;backdrop-filter:blur(12px);font-size:10px;font-weight:850;border-radius:30px;padding:9px 15px;pointer-events:none}
+#minimap{position:fixed;z-index:2;left:11px;bottom:11px;width:96px;height:96px;border-radius:16px;border:2px solid #fff;background:#eafff5;box-shadow:0 7px 22px #316b6824;pointer-events:none}
+#speedBox{position:fixed;z-index:2;left:50%;bottom:58px;transform:translateX(-50%);width:130px;height:7px;background:#ffffffd9;border:1px solid #fff;border-radius:10px;overflow:hidden;display:none;box-shadow:0 4px 13px #316b6820}
+#speedBar{height:100%;width:0;background:linear-gradient(90deg,#ffe36b,#ff9d4b,#ff5c82);border-radius:10px;box-shadow:0 0 10px #ffad43}
+#toast{position:fixed;z-index:4;top:clamp(82px,12vh,112px);left:50%;transform:translate(-50%,-12px) scale(.96);opacity:0;background:linear-gradient(110deg,#286c83,#275c7a);border:1px solid #ffffff80;border-radius:14px;padding:11px 18px;font-size:13px;font-weight:950;color:#fff;box-shadow:0 8px 25px #164b4a35;transition:.22s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+#overlay{position:fixed;z-index:6;inset:0;background:linear-gradient(135deg,#c8f2e8b8,#c7eaf6b8);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.dialog{position:relative;overflow:hidden;width:min(420px,100%);background:linear-gradient(155deg,#fff,#effff9 60%,#e5f8ff);border:2px solid #fff;border-radius:29px;padding:31px 27px 25px;box-shadow:0 25px 80px #3b817044,inset 0 1px #fff;color:#244e5b;text-align:center}
+.dialog:before{content:"";position:absolute;width:260px;height:210px;top:-145px;left:50%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#8debdc88,transparent 68%);pointer-events:none}
+.dialog h1{position:relative;font-size:clamp(30px,8vw,40px);font-weight:1000;letter-spacing:-2px;color:#245469;text-shadow:0 2px #fff;margin:2px 0 9px}
+.dialog p{position:relative;color:#719397;font-size:13px;font-weight:750;line-height:1.8;margin:13px 0 22px}
+.logoMark{height:39px;display:flex;justify-content:center;align-items:center;gap:7px;margin:0 auto 14px}
+.logoMark i{width:23px;height:23px;border:2px solid #fff;border-radius:7px;display:block;box-shadow:0 5px 0 #22576b20,0 7px 12px #3a849533}
+.logoMark i:nth-child(1){background:#39c9b0;transform:rotate(-13deg) translateY(3px)}
+.logoMark i:nth-child(2){background:#36aef1;transform:rotate(8deg) translateY(-3px)}
+.logoMark i:nth-child(3){background:#ffbf4d;transform:rotate(18deg) translateY(2px)}
+.logoMark i:nth-child(4){background:#f06e9c;transform:rotate(-8deg) translateY(-2px)}
+.primary{position:relative;width:100%;border:0;border-radius:16px;padding:16px;background:linear-gradient(105deg,#2ed4bb,#26b5e7 58%,#4c8cf4);color:white;font-weight:1000;font-size:16px;box-shadow:0 8px 18px #28b9b74a,inset 0 1px #ffffff85;transition:.15s}
+.secondary{position:relative;width:100%;margin-top:10px;border:1px solid #cfe9e3;border-radius:15px;padding:13px;background:#f7fffc;color:#527d83;font-weight:900}
+.primary:active,.secondary:active,.hudbtn:active{transform:translateY(1px) scale(.98)}
+@media(max-width:520px){
+ #leader{top:82px;width:124px;padding:9px 10px}
+ .leaderRow{font-size:9px;margin:6px 0}
+ #minimap{width:82px;height:82px;left:9px;bottom:9px}
+ #hint{bottom:10px;font-size:9px;padding:8px 12px}
+ .panel{padding:8px 10px}
+ #scorePanel{min-width:112px}
+ #right .panel{min-width:62px}
+ #speedBox{bottom:49px}
+}
+@media(min-width:700px){
+ #minimap{width:126px;height:126px;left:18px;bottom:18px}
+ #leader{right:18px;top:100px}
+ #hint{bottom:20px}
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+ <div class="panel" id="scorePanel">
+  <div class="small">YOUR TERRITORY</div>
+  <div class="big" id="score">0.0%</div>
+  <div id="progressTrack"><div id="progressFill"></div></div>
+ </div>
+ <div id="right">
+  <div class="panel">
+   <div class="small">✦ KILLS</div>
+   <div class="big" id="kills">0</div>
+  </div>
+  <button class="hudbtn" id="pause">Ⅱ</button>
+ </div>
+</div>
+
+<div id="leader">
+ <div class="leaderTitle">LEADERBOARD</div>
+ <div id="leaderRows"></div>
+</div>
+
+<div id="hint">드래그하여 자유롭게 방향을 바꾸세요</div>
+<canvas id="minimap"></canvas>
+<div id="speedBox"><div id="speedBar"></div></div>
+<div id="toast"></div>
+<div id="overlay">
+ <div class="dialog">
+  <div class="logoMark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <h1 id="title">zio 2</h1>
+  <p id="description">나만의 컬러로 경기장을 넓혀 보세요.<br>꼬리를 연결해 영토를 차지하고<br>상대의 꼬리를 끊어 순위를 올리세요.</p>
+  <button class="primary" id="start">게임 시작</button>
+  <button class="secondary" id="again" style="display:none">다시 시작</button>
+ </div>
+</div>
+
+<script>
+"use strict";
+
+const CELL=2, COLS=800, ROWS=800, TOTAL=COLS*ROWS;
+const WORLD=COLS*CELL, CENTER=WORLD/2, RADIUS=760;
+const BASE_SPEED=158, EDGE_SPEED=1.30, TURN_RATE=8.8;
+
+const COLORS={
+  1:"#249cff",2:"#ff5275",3:"#9b78f5",4:"#f6b93b",
+  5:"#23c995",6:"#ff8751",7:"#18b8c8",8:"#d95de8"
+};
+const RGB={
+  1:[36,156,255],2:[255,82,117],3:[155,120,245],4:[246,185,59],
+  5:[35,201,149],6:[255,135,81],7:[24,184,200],8:[217,93,232]
+};
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const mini=document.getElementById("minimap");
+const mx=mini.getContext("2d");
+
+const scoreEl=document.getElementById("score");
+const progressFill=document.getElementById("progressFill");
+const killsEl=document.getElementById("kills");
+const rankEl=document.getElementById("leaderRows");
+const overlay=document.getElementById("overlay");
+const titleEl=document.getElementById("title");
+const descriptionEl=document.getElementById("description");
+const startBtn=document.getElementById("start");
+const againBtn=document.getElementById("again");
+const pauseBtn=document.getElementById("pause");
+const toastEl=document.getElementById("toast");
+const speedBox=document.getElementById("speedBox");
+const speedBar=document.getElementById("speedBar");
+
+let land=new Int16Array(TOTAL);
+let trailOwner=new Int16Array(TOTAL);
+let insideMask=new Uint8Array(TOTAL);
+let captureSeen=new Uint8Array(TOTAL);
+let captureQueue=new Int32Array(TOTAL);
+
+let players=[];
+let effects=[];
+let particles=[];
+let running=false,paused=false,ended=false,dirty=true;
+let lastTime=0,toastTimer=0,scoreTimer=0,frame=0;
+let screenW=innerWidth,screenH=innerHeight,dpr=1;
+let camera={x:CENTER,y:CENTER};
+let pointer=null,keys={},totalPlayable=0;
+
+const territoryCanvas=document.createElement("canvas");
+territoryCanvas.width=COLS;
+territoryCanvas.height=ROWS;
+const territoryCtx=territoryCanvas.getContext("2d");
+const edgeCanvas=document.createElement("canvas");
+edgeCanvas.width=COLS;
+edgeCanvas.height=ROWS;
+const edgeCtx=edgeCanvas.getContext("2d");
+const territoryImage=territoryCtx.createImageData(COLS,ROWS);
+const edgeImage=edgeCtx.createImageData(COLS,ROWS);
+
+function resize(){
+  screenW=innerWidth;
+  screenH=innerHeight;
+  dpr=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.round(screenW*dpr);
+  canvas.height=Math.round(screenH*dpr);
+  canvas.style.width=screenW+"px";
+  canvas.style.height=screenH+"px";
+  mini.width=Math.round(mini.clientWidth*dpr);
+  mini.height=Math.round(mini.clientHeight*dpr);
+}
+addEventListener("resize",resize);
+resize();
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function distance(x1,y1,x2,y2){return Math.hypot(x2-x1,y2-y1)}
+function angleDiff(a,b){return (b-a+Math.PI*3)%(Math.PI*2)-Math.PI}
+function indexAt(x,y){
+  const gx=Math.floor(x/CELL),gy=Math.floor(y/CELL);
+  if(gx<0||gy<0||gx>=COLS||gy>=ROWS)return -1;
+  return gy*COLS+gx;
+}
+function insideArena(x,y){return distance(x,y,CENTER,CENTER)<RADIUS}
+
+function buildArenaMask(){
+  totalPlayable=0;
+  for(let y=0;y<ROWS;y++){
+    for(let x=0;x<COLS;x++){
+      const i=y*COLS+x;
+      const inside=insideArena((x+.5)*CELL,(y+.5)*CELL);
+      insideMask[i]=inside?1:0;
+      if(inside)totalPlayable++;
+    }
+  }
+}
+buildArenaMask();
+
+function scaleView(){return Math.min(screenW/760,screenH/820,1.15)}
+function worldToScreen(x,y){
+  const scale=scaleView();
+  return {
+    x:(x-camera.x)*scale+screenW/2,
+    y:(y-camera.y)*scale+screenH/2,
+    scale
+  };
+}
+
+function makePlayer(id,x,y,angle,human=false){
+  return {
+    id,x,y,angle,targetAngle:angle,color:COLORS[id],human,alive:true,
+    trail:[],trailSet:new Set(),path:[],
+    lastSampleX:x,lastSampleY:y,area:0,kills:0,
+    homeX:x,homeY:y,returning:false,respawnTimer:0,
+    speedFactor:1,bestArea:0,
+    personality:(id*7)%4,
+    decisionTimer:.2+Math.random()*.7,
+    aggression:.25+Math.random()*.65
+  };
+}
+
+function paintBase(p){
+  const radius=28,cx=Math.floor(p.x/CELL),cy=Math.floor(p.y/CELL);
+  for(let y=-radius;y<=radius;y++){
+    for(let x=-radius;x<=radius;x++){
+      if(x*x+y*y>radius*radius)continue;
+      const gx=cx+x,gy=cy+y;
+      if(gx<0||gy<0||gx>=COLS||gy>=ROWS)continue;
+      const i=gy*COLS+gx;
+      if(insideMask[i])land[i]=p.id;
+    }
+  }
+  dirty=true;
+}
+
+function createPlayers(){
+  players=[];
+  const positions=[[CENTER,CENTER,0]];
+  for(let i=0;i<7;i++){
+    const a=(Math.PI*2*i/7)-Math.PI/2;
+    const r=445+(i%2)*48;
+    positions.push([CENTER+Math.cos(a)*r,CENTER+Math.sin(a)*r,a+Math.PI]);
+  }
+  positions.forEach((v,i)=>{
+    const p=makePlayer(i+1,v[0],v[1],v[2],i===0);
+    p.homeX=v[0];p.homeY=v[1];
+    players.push(p);
+    paintBase(p);
+  });
+}
+
+function clearTrail(p){
+  for(const i of p.trail){
+    if(trailOwner[i]===p.id)trailOwner[i]=0;
+  }
+  p.trail.length=0;
+  p.trailSet.clear();
+  p.path.length=0;
+}
+
+function addTrailCell(p,i){
+  if(i<0||p.trailSet.has(i)||land[i]===p.id)return;
+  p.trailSet.add(i);
+  p.trail.push(i);
+  trailOwner[i]=p.id;
+}
+
+function sampleTrail(p,x,y){
+  const dx=x-p.lastSampleX,dy=y-p.lastSampleY;
+  const dist=Math.hypot(dx,dy);
+  const steps=Math.max(1,Math.ceil(dist/1.5));
+  for(let n=1;n<=steps;n++){
+    const t=n/steps;
+    const sx=p.lastSampleX+dx*t,sy=p.lastSampleY+dy*t;
+    const i=indexAt(sx,sy);
+    if(i>=0&&land[i]!==p.id)addTrailCell(p,i);
+    const last=p.path[p.path.length-1];
+    if(!last||distance(sx,sy,last.x,last.y)>1.8)p.path.push({x:sx,y:sy});
+  }
+  p.lastSampleX=x;
+  p.lastSampleY=y;
+}
+
+function capture(p){
+  if(!p.trail.length)return;
+  const outside=captureSeen,queue=captureQueue;
+  outside.fill(0);
+  let head=0,tail=0;
+
+  function add(i){
+    if(i<0||i>=TOTAL||outside[i])return;
+    if(land[i]===p.id||trailOwner[i]===p.id)return;
+    outside[i]=1;
+    queue[tail++]=i;
+  }
+
+  for(let i=0;i<TOTAL;i++){
+    if(!insideMask[i]){
+      outside[i]=1;
+      queue[tail++]=i;
+    }
+  }
+
+  while(head<tail){
+    const i=queue[head++],x=i%COLS,y=(i/COLS)|0;
+    if(x>0)add(i-1);
+    if(x<COLS-1)add(i+1);
+    if(y>0)add(i-COLS);
+    if(y<ROWS-1)add(i+COLS);
+  }
+
+  let gained=0;
+  for(let i=0;i<TOTAL;i++){
+    if(insideMask[i]&&!outside[i]&&land[i]!==p.id){
+      land[i]=p.id;
+      gained++;
+    }
+  }
+  for(const i of p.trail){
+    land[i]=p.id;
+    if(trailOwner[i]===p.id)trailOwner[i]=0;
+  }
+  clearTrail(p);
+  dirty=true;
+
+  if(gained>0){
+    effects.push({x:p.x,y:p.y,r:8,max:125,life:.75,color:p.color});
+    spawnCaptureParticles(p.x,p.y,p.color,42);
+    showToast("✦ 영역 확장  +"+((gained/totalPlayable)*100).toFixed(1)+"%");
+  }
+  p.bestArea=Math.max(p.bestArea,p.area+gained);
+  updateScore();
+}
+
+function eliminate(victim,killer,reason){
+  if(!victim||!victim.alive)return;
+  victim.alive=false;
+
+  // 탈락한 플레이어의 영토는 중립 영역으로 되돌아간다.
+  for(let i=0;i<TOTAL;i++){
+    if(land[i]===victim.id)land[i]=0;
+  }
+
+  clearTrail(victim);
+  dirty=true;
+  effects.push({x:victim.x,y:victim.y,r:12,max:150,life:.9,color:victim.color});
+  spawnCaptureParticles(victim.x,victim.y,victim.color,45);
+
+  if(killer&&killer.alive&&killer.id!==victim.id){
+    killer.kills++;
+    showToast("상대 제거!");
+  }
+  updateScore();
+
+  if(victim.human){
+    running=false;
+    ended=true;
+    titleEl.textContent="GAME OVER";
+    descriptionEl.innerHTML=reason+"<br>최종 영토: "+scoreEl.textContent+"<br>처치: "+victim.kills+"명";
+    startBtn.style.display="none";
+    againBtn.style.display="block";
+    overlay.style.display="flex";
+  }else{
+    victim.respawnTimer=3.5;
+  }
+}
+
+function checkEnemyTrail(p,i){
+  if(i<0)return false;
+  const owner=trailOwner[i];
+  if(!owner||owner===p.id)return false;
+  const enemy=players.find(q=>q.id===owner);
+  if(enemy&&enemy.alive){
+    eliminate(enemy,p,"상대의 꼬리를 끊었습니다.");
+    return true;
+  }
+  return false;
+}
+
+function checkNearbyEnemyTrail(p){
+  const gx=Math.floor(p.x/CELL),gy=Math.floor(p.y/CELL);
+  for(let oy=-1;oy<=1;oy++){
+    for(let ox=-1;ox<=1;ox++){
+      const x=gx+ox,y=gy+oy;
+      if(x<0||y<0||x>=COLS||y>=ROWS)continue;
+      const i=y*COLS+x,owner=trailOwner[i];
+      if(!owner||owner===p.id)continue;
+      const cx=(x+.5)*CELL,cy=(y+.5)*CELL;
+      if(distance(p.x,p.y,cx,cy)<2.0){
+        checkEnemyTrail(p,i);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function steer(p,dt){
+  const diff=angleDiff(p.angle,p.targetAngle);
+  p.angle+=clamp(diff,-TURN_RATE*dt,TURN_RATE*dt);
+}
+
+function movePlayer(p,dt){
+  if(!p.alive)return;
+  steer(p,dt);
+
+  const edgeDistance=RADIUS-distance(p.x,p.y,CENTER,CENTER);
+  const edgeBoost=edgeDistance<65?EDGE_SPEED:1;
+  p.speedFactor=edgeBoost;
+
+  const totalMove=BASE_SPEED*edgeBoost*dt;
+  const steps=Math.max(1,Math.ceil(totalMove/1.5));
+  const step=totalMove/steps;
+
+  for(let s=0;s<steps;s++){
+    const prevX=p.x,prevY=p.y;
+    const nx=p.x+Math.cos(p.angle)*step;
+    const ny=p.y+Math.sin(p.angle)*step;
+    const radial=distance(nx,ny,CENTER,CENTER);
+
+    if(radial>RADIUS-5){
+      const a=Math.atan2(ny-CENTER,nx-CENTER);
+      const tangentA=a+Math.PI/2,tangentB=a-Math.PI/2;
+      const dA=Math.abs(angleDiff(p.angle,tangentA));
+      const dB=Math.abs(angleDiff(p.angle,tangentB));
+      p.targetAngle=dA<dB?tangentA:tangentB;
+      continue;
+    }
+
+    p.x=nx;p.y=ny;
+    const i=indexAt(p.x,p.y);
+    if(i<0)continue;
+
+    checkNearbyEnemyTrail(p);
+    if(!p.alive)return;
+
+    const owner=land[i];
+    if(owner===p.id){
+      if(p.trail.length)capture(p);
+      p.lastSampleX=p.x;
+      p.lastSampleY=p.y;
+      continue;
+    }
+
+    // 자기 꼬리와 교차해도 탈락하지 않는다.
+    if(!p.trail.length){
+      p.lastSampleX=prevX;
+      p.lastSampleY=prevY;
+      p.path.length=0;
+      p.path.push({x:prevX,y:prevY});
+    }
+    sampleTrail(p,p.x,p.y);
+
+    if(p.trail.length>30000){
+      if(p.human)showToast("꼬리가 너무 길어요. 안전하게 복귀하세요.");
+      else p.returning=true;
+    }
+  }
+}
+
+/* 봇의 주변 위협 감지 */
+function nearbyThreat(p,radius){
+  let threat=0;
+  for(const q of players){
+    if(!q.alive||q.id===p.id)continue;
+    const d=distance(p.x,p.y,q.x,q.y);
+    if(d<radius&&q.trail.length)threat=Math.max(threat,1-d/radius);
+  }
+  return threat;
+}
+
+function isDirectionSafe(p,a,lookAhead){
+  const x=p.x+Math.cos(a)*lookAhead;
+  const y=p.y+Math.sin(a)*lookAhead;
+  if(distance(x,y,CENTER,CENTER)>RADIUS-35)return false;
+  const i=indexAt(x,y);
+  return i>=0&&(!trailOwner[i]||trailOwner[i]===p.id);
+}
+
+function scoreDirection(p,a){
+  const look=95;
+  const x=p.x+Math.cos(a)*look,y=p.y+Math.sin(a)*look;
+  const radial=distance(x,y,CENTER,CENTER);
+  if(radial>RADIUS-35)return -1000;
+  const i=indexAt(x,y);
+  if(i<0)return -1000;
+  const owner=land[i],trail=trailOwner[i];
+  let score=Math.random()*8;
+  score+=owner===p.id?13:6;
+  if(trail&&trail!==p.id)score-=55;
+  score-=Math.max(0,radial-(RADIUS-190))*.12;
+  if(p.personality===1)score+=Math.sin(a*2)*3;
+  if(p.personality===2)score+=Math.cos(a*3)*3;
+  return score;
+}
+
+function steerAroundObstacles(p,desired){
+  if(isDirectionSafe(p,desired,105))return desired;
+  const offsets=[.45,-.45,.85,-.85,1.25,-1.25,Math.PI/2,-Math.PI/2];
+  for(const offset of offsets){
+    const candidate=desired+offset;
+    if(isDirectionSafe(p,candidate,90))return candidate;
+  }
+  return desired+Math.PI*.65;
+}
+
+function chooseAI(p,dt){
+  if(!p.alive)return;
+  p.decisionTimer-=dt;
+
+  const homeDistance=distance(p.x,p.y,p.homeX,p.homeY);
+  const trailLength=p.trail.length;
+  const danger=nearbyThreat(p,150);
+
+  if(trailLength>900||(trailLength>240&&danger>0)||(trailLength>0&&homeDistance>430)){
+    p.returning=true;
+  }
+  if(!trailLength)p.returning=false;
+
+  if(p.returning&&trailLength){
+    const desired=Math.atan2(p.homeY-p.y,p.homeX-p.x);
+    p.targetAngle=steerAroundObstacles(p,desired);
+    if(homeDistance<62)p.returning=false;
+    return;
+  }
+
+  // 가까운 적의 꼬리를 노리는 공격적인 봇
+  let prey=null,preyDistance=Infinity;
+  for(const enemy of players){
+    if(!enemy.alive||enemy.id===p.id||!enemy.trail.length)continue;
+    const d=distance(p.x,p.y,enemy.x,enemy.y);
+    if(d<preyDistance){prey=enemy;preyDistance=d;}
+  }
+
+  if(prey&&preyDistance<245&&p.aggression>.42&&p.decisionTimer<=0){
+    const desired=Math.atan2(prey.y-p.y,prey.x-p.x);
+    if(isDirectionSafe(p,desired,90)){
+      p.targetAngle=desired;
+      p.decisionTimer=.35+Math.random()*.45;
+      return;
+    }
+  }
+
+  if(p.decisionTimer<=0){
+    const radial=Math.atan2(p.y-CENTER,p.x-CENTER);
+    const tangent=radial+(p.personality%2?Math.PI/2:-Math.PI/2);
+    const towardCenter=Math.atan2(CENTER-p.y,CENTER-p.x);
+    const options=[tangent,towardCenter,p.angle+(Math.random()-.5)*1.25,radial+Math.PI+(Math.random()-.5)*.9];
+    let best=options[0],bestScore=-Infinity;
+    for(const a of options){
+      const score=scoreDirection(p,a);
+      if(score>bestScore){bestScore=score;best=a;}
+    }
+    p.targetAngle=best;
+    p.decisionTimer=.55+Math.random()*1.0;
+  }
+
+  const radialDistance=distance(p.x,p.y,CENTER,CENTER);
+  if(radialDistance>RADIUS-115){
+    const inward=Math.atan2(CENTER-p.y,CENTER-p.x);
+    p.targetAngle=steerAroundObstacles(p,inward);
+  }
+}
+
+function respawnAI(p,dt){
+  if(p.human||p.alive)return;
+  p.respawnTimer-=dt;
+  if(p.respawnTimer>0)return;
+
+  for(let attempt=0;attempt<100;attempt++){
+    const a=Math.random()*Math.PI*2;
+    const r=200+Math.random()*390;
+    const x=CENTER+Math.cos(a)*r,y=CENTER+Math.sin(a)*r;
+    const i=indexAt(x,y);
+    if(i<0||!insideMask[i]||land[i]!==0)continue;
+
+    let near=false;
+    for(const q of players){
+      if(q.alive&&distance(q.x,q.y,x,y)<100){near=true;break;}
+    }
+    if(near)continue;
+
+    const fresh=makePlayer(p.id,x,y,a,false);
+    players[players.indexOf(p)]=fresh;
+    paintBase(fresh);
+    return;
+  }
+}
+
+function spawnCaptureParticles(x,y,color,count){
+  count=Math.min(count,70);
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2;
+    const speed=25+Math.random()*100;
+    particles.push({
+      x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+      life:.35+Math.random()*.5,maxLife:.85,color,
+      size:2+Math.random()*4,spin:(Math.random()-.5)*8,angle:a
+    });
+  }
+}
+
+function updateEffects(dt){
+  for(let i=effects.length-1;i>=0;i--){
+    const e=effects[i];
+    e.life-=dt;
+    e.r+=(e.max-e.r)*dt*5;
+    if(e.life<=0)effects.splice(i,1);
+  }
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.life-=dt;
+    p.x+=p.vx*dt;
+    p.y+=p.vy*dt;
+    p.vx*=.95;
+    p.vy*=.95;
+    p.angle+=(p.spin||0)*dt;
+    if(p.life<=0)particles.splice(i,1);
+  }
+}
+
+function updateScore(){
+  const counts=new Array(9).fill(0);
+  for(let i=0;i<TOTAL;i++){
+    const id=land[i];
+    if(id>0&&id<counts.length)counts[id]++;
+  }
+  for(const p of players)p.area=counts[p.id]||0;
+
+  const human=players.find(p=>p.human);
+  if(!human)return;
+  const percent=human.area/totalPlayable*100;
+  scoreEl.textContent=percent.toFixed(1)+"%";
+  progressFill.style.width=clamp(percent,0,100)+"%";
+  killsEl.textContent=human.kills;
+
+  const sorted=[...players].sort((a,b)=>b.area-a.area);
+  rankEl.innerHTML=sorted.map((p,i)=>`
+    <div class="leaderRow">
+      <span><span class="dot" style="background:${p.color}"></span>${i+1}. ${p.human?"YOU":"BOT "+p.id}</span>
+      <b>${(p.area/totalPlayable*100).toFixed(1)}%</b>
+    </div>
+  `).join("");
+
+  if(percent>=99.9){
+    running=false;ended=true;
+    titleEl.textContent="100% DOMINATION!";
+    descriptionEl.textContent="축하합니다! 경기장 전체를 차지했습니다.";
+    startBtn.style.display="none";
+    againBtn.style.display="block";
+    overlay.style.display="flex";
+  }
+}
+
+function showToast(message){
+  toastEl.textContent=message;
+  toastEl.classList.add("show");
+  toastTimer=1.7;
+}
+
+function updateTerritoryTexture(){
+  if(!dirty)return;
+  const data=territoryImage.data,edge=edgeImage.data;
+  data.fill(0);edge.fill(0);
+
+  for(let y=0;y<ROWS;y++){
+    for(let x=0;x<COLS;x++){
+      const i=y*COLS+x,id=land[i];
+      if(!id)continue;
+      const rgb=RGB[id];
+      if(!rgb)continue;
+
+      const k=i*4;
+      const shade=.94+.06*Math.sin(x*.018+y*.013);
+      data[k]=Math.round(rgb[0]*shade);
+      data[k+1]=Math.round(rgb[1]*shade);
+      data[k+2]=Math.round(rgb[2]*shade);
+      data[k+3]=255;
+
+      const left=x>0?land[i-1]:0;
+      const right=x<COLS-1?land[i+1]:0;
+      const up=y>0?land[i-COLS]:0;
+      const down=y<ROWS-1?land[i+COLS]:0;
+
+      if(left!==id||right!==id||up!==id||down!==id){
+        edge[k]=255;edge[k+1]=255;edge[k+2]=255;edge[k+3]=155;
+      }
+    }
+  }
+  territoryCtx.putImageData(territoryImage,0,0);
+  edgeCtx.putImageData(edgeImage,0,0);
+  dirty=false;
+}
+
+function drawArena(){
+  const c=worldToScreen(CENTER,CENTER),radius=RADIUS*c.scale;
+  ctx.save();
+  ctx.shadowColor="#246b7555";ctx.shadowBlur=34;
+  const bg=ctx.createRadialGradient(c.x-radius*.2,c.y-radius*.25,radius*.05,c.x,c.y,radius*1.08);
+  bg.addColorStop(0,"#ffffff");
+  bg.addColorStop(.72,"#e9fff6");
+  bg.addColorStop(1,"#bde9e3");
+  ctx.fillStyle=bg;
+  ctx.beginPath();ctx.arc(c.x,c.y,radius,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle="#ffffff";ctx.lineWidth=7*c.scale;ctx.globalAlpha=.9;
+  ctx.beginPath();ctx.arc(c.x,c.y,radius-2*c.scale,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.shadowColor="#43c9e8";ctx.shadowBlur=17*c.scale;
+  ctx.strokeStyle="#7de6ed";ctx.lineWidth=2.2*c.scale;
+  ctx.beginPath();ctx.arc(c.x,c.y,radius-5*c.scale,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+
+  const human=players.find(p=>p.human&&p.alive);
+  if(human&&RADIUS-distance(human.x,human.y,CENTER,CENTER)<85){
+    const pulse=.6+.4*Math.sin(frame*.2);
+    ctx.save();
+    ctx.shadowColor="#ffbf4b";ctx.shadowBlur=20*c.scale;
+    ctx.strokeStyle=`rgba(255,190,65,${pulse})`;
+    ctx.lineWidth=(3+2*pulse)*c.scale;
+    ctx.beginPath();ctx.arc(c.x,c.y,radius-8*c.scale,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawTerritory(){
+  updateTerritoryTexture();
+  const scale=scaleView();
+  const left=(0-camera.x)*scale+screenW/2;
+  const top=(0-camera.y)*scale+screenH/2;
+  const size=WORLD*scale;
+
+  ctx.save();
+  const c=worldToScreen(CENTER,CENTER);
+  ctx.beginPath();ctx.arc(c.x,c.y,RADIUS*scale,0,Math.PI*2);ctx.clip();
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(territoryCanvas,left,top,size,size);
+  ctx.globalAlpha=.8;
+  ctx.drawImage(edgeCanvas,left,top,size,size);
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+function drawGrid(){
+  const c=worldToScreen(CENTER,CENTER),scale=scaleView();
+  ctx.save();
+  ctx.beginPath();ctx.arc(c.x,c.y,RADIUS*scale,0,Math.PI*2);ctx.clip();
+  ctx.fillStyle="#ffffff";ctx.globalAlpha=.22;
+  for(let i=0;i<48;i++){
+    const a=i*Math.PI*2/48,r=RADIUS*scale*.91;
+    ctx.beginPath();
+    ctx.arc(c.x+Math.cos(a)*r,c.y+Math.sin(a)*r,1.3*scale,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawTrailPath(p){
+  if(!p.trail.length||p.path.length<2)return;
+  const scale=scaleView(),pts=p.path;
+  const first=worldToScreen(pts[0].x,pts[0].y);
+  const last=worldToScreen(pts[pts.length-1].x,pts[pts.length-1].y);
+
+  function trace(){
+    ctx.beginPath();ctx.moveTo(first.x,first.y);
+    for(let i=1;i<pts.length-1;i++){
+      const a=worldToScreen(pts[i].x,pts[i].y);
+      const b=worldToScreen(pts[i+1].x,pts[i+1].y);
+      ctx.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);
+    }
+    ctx.lineTo(last.x,last.y);
+  }
+
+  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+  trace();
+  ctx.strokeStyle="#ffffff";ctx.lineWidth=19*scale;
+  ctx.shadowColor=p.color;ctx.shadowBlur=15*scale;ctx.stroke();
+
+  trace();
+  const grad=ctx.createLinearGradient(first.x,first.y,last.x,last.y);
+  grad.addColorStop(0,p.color);grad.addColorStop(.5,p.color);grad.addColorStop(1,"#fff");
+  ctx.strokeStyle=grad;ctx.lineWidth=13*scale;ctx.shadowBlur=7*scale;ctx.stroke();
+
+  trace();
+  ctx.strokeStyle="#ffffff9c";ctx.lineWidth=2*scale;ctx.shadowBlur=0;ctx.stroke();
+  ctx.restore();
+}
+
+function drawPlayers(){
+  const scale=scaleView();
+  for(const p of players){
+    if(!p.alive)continue;
+    const pt=worldToScreen(p.x,p.y),s=11*scale;
+    ctx.save();
+    ctx.translate(pt.x,pt.y);
+    ctx.rotate(p.angle*.08);
+
+    ctx.fillStyle="#173f4b45";
+    ctx.beginPath();ctx.ellipse(2*scale,9*scale,14*scale,7*scale,0,0,Math.PI*2);ctx.fill();
+
+    ctx.shadowColor=p.color;ctx.shadowBlur=15*scale;ctx.fillStyle="#fff";
+    ctx.beginPath();ctx.roundRect(-s-2*scale,-s-2*scale,2*s+4*scale,2*s+4*scale,5*scale);ctx.fill();
+    ctx.shadowBlur=0;
+
+    const g=ctx.createLinearGradient(-s,-s,s,s);
+    g.addColorStop(0,"#ffffff");g.addColorStop(.18,p.color);g.addColorStop(1,p.color);
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.roundRect(-s,-s,2*s,2*s,4*scale);ctx.fill();
+
+    ctx.fillStyle="#ffffff75";
+    ctx.beginPath();ctx.roundRect(-s+2*scale,-s+2*scale,2*s-4*scale,3*scale,2*scale);ctx.fill();
+
+    ctx.fillStyle="#ffffff";
+    ctx.beginPath();
+    ctx.arc(3*scale,-2.4*scale,1.8*scale,0,Math.PI*2);
+    ctx.arc(3*scale,3.2*scale,1.8*scale,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="#234e5d";
+    ctx.beginPath();
+    ctx.arc(3.5*scale,-2.4*scale,.7*scale,0,Math.PI*2);
+    ctx.arc(3.5*scale,3.2*scale,.7*scale,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+
+    if(scale>.48){
+      ctx.save();
+      ctx.font=`900 ${Math.max(9,10*scale)}px Arial`;
+      ctx.textAlign="center";ctx.textBaseline="bottom";
+      ctx.lineWidth=3*scale;ctx.strokeStyle="#ffffffd9";
+      ctx.strokeText(p.human?"YOU":"BOT "+p.id,pt.x,pt.y-17*scale);
+      ctx.fillStyle=p.human?"#c16a30":"#547d83";
+      ctx.fillText(p.human?"YOU":"BOT "+p.id,pt.x,pt.y-17*scale);
+      ctx.restore();
+    }
+  }
+}
+
+function drawEffects(){
+  for(const e of effects){
+    const pt=worldToScreen(e.x,e.y);
+    ctx.save();
+    ctx.globalAlpha=clamp(e.life/.75,0,1);
+    ctx.strokeStyle=e.color;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(pt.x,pt.y,e.r*pt.scale,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }
+
+  for(const p of particles){
+    const pt=worldToScreen(p.x,p.y);
+    ctx.save();
+    ctx.globalAlpha=clamp(p.life/p.maxLife,0,1);
+    ctx.fillStyle=p.color;
+    ctx.translate(pt.x,pt.y);ctx.rotate(p.angle||0);
+    const z=p.size*pt.scale;
+    ctx.fillRect(-z,-z,z*2,z*2);
+    ctx.restore();
+  }
+}
+
+function drawMinimap(){
+  const w=mini.width,h=mini.height;
+  mx.clearRect(0,0,w,h);
+  mx.fillStyle="#eafff5";mx.fillRect(0,0,w,h);
+  const scale=w/WORLD;
+
+  mx.save();
+  mx.beginPath();mx.arc(w/2,h/2,RADIUS*scale,0,Math.PI*2);mx.clip();
+
+  for(let y=0;y<ROWS;y+=4){
+    for(let x=0;x<COLS;x+=4){
+      const id=land[y*COLS+x];
+      if(!id)continue;
+      mx.fillStyle=COLORS[id];
+      mx.fillRect(x*CELL*scale,y*CELL*scale,4*CELL*scale+.7,4*CELL*scale+.7);
+    }
+  }
+
+  for(const p of players){
+    if(!p.alive)continue;
+    mx.fillStyle="#fff";
+    mx.beginPath();mx.arc(p.x*scale,p.y*scale,3*dpr,0,Math.PI*2);mx.fill();
+  }
+  mx.restore();
+
+  mx.strokeStyle="#ffffff99";mx.lineWidth=1;
+  mx.beginPath();mx.arc(w/2,h/2,RADIUS*scale,0,Math.PI*2);mx.stroke();
+}
+
+function render(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const bg=ctx.createLinearGradient(0,0,screenW,screenH);
+  bg.addColorStop(0,"#f3fff9");
+  bg.addColorStop(.55,"#e3f8f2");
+  bg.addColorStop(1,"#d5f0ec");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,screenW,screenH);
+
+  drawArena();
+  drawTerritory();
+  drawGrid();
+  for(const p of players)if(p.alive)drawTrailPath(p);
+  drawPlayers();
+  drawEffects();
+  drawMinimap();
+}
+
+function update(dt){
+  if(!running||paused)return;
+  const human=players.find(p=>p.human&&p.alive);
+
+  if(human){
+    let dx=0,dy=0;
+    if(keys.ArrowUp||keys.w||keys.W)dy--;
+    if(keys.ArrowDown||keys.s||keys.S)dy++;
+    if(keys.ArrowLeft||keys.a||keys.A)dx--;
+    if(keys.ArrowRight||keys.d||keys.D)dx++;
+    if(dx||dy)human.targetAngle=Math.atan2(dy,dx);
+
+    const boosted=human.speedFactor>1.01;
+    speedBox.style.display=boosted?"block":"none";
+    speedBar.style.width=boosted?"100%":"0%";
+  }
+
+  for(const p of [...players]){
+    if(!p.alive)continue;
+    if(!p.human)chooseAI(p,dt);
+    movePlayer(p,dt);
+  }
+
+  for(const p of [...players]){
+    if(!p.human&&!p.alive)respawnAI(p,dt);
+  }
+
+  if(human&&human.alive){
+    camera.x+=(human.x-camera.x)*Math.min(1,dt*5);
+    camera.y+=(human.y-camera.y)*Math.min(1,dt*5);
+  }
+
+  updateEffects(dt);
+  if(toastTimer>0){
+    toastTimer-=dt;
+    if(toastTimer<=0)toastEl.classList.remove("show");
+  }
+
+  scoreTimer+=dt;
+  if(scoreTimer>1){
+    updateScore();
+    scoreTimer=0;
+  }
+}
+
+function loop(now){
+  const dt=Math.min((now-lastTime)/1000,.035);
+  lastTime=now;
+  frame++;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function newGame(){
+  land=new Int16Array(TOTAL);
+  trailOwner=new Int16Array(TOTAL);
+  effects=[];particles=[];
+  ended=false;paused=false;pointer=null;scoreTimer=0;
+  createPlayers();
+
+  const human=players[0];
+  camera.x=human.x;camera.y=human.y;
+  dirty=true;
+  updateTerritoryTexture();
+  updateScore();
+
+  running=true;
+  lastTime=performance.now();
+  overlay.style.display="none";
+  startBtn.style.display="block";
+  startBtn.textContent="게임 시작";
+  againBtn.style.display="none";
+  pauseBtn.textContent="Ⅱ";
+}
+
+function togglePause(){
+  if(!running&&!paused)return;
+  paused=!paused;
+  pauseBtn.textContent=paused?"▶":"Ⅱ";
+
+  if(paused){
+    overlay.style.display="flex";
+    titleEl.textContent="PAUSED";
+    descriptionEl.textContent="잠시 쉬어가세요.";
+    startBtn.textContent="계속하기";
+    startBtn.style.display="block";
+    againBtn.style.display="block";
+  }else{
+    overlay.style.display="none";
+  }
+}
+
+startBtn.addEventListener("click",()=>{
+  if(paused){
+    paused=false;
+    overlay.style.display="none";
+    pauseBtn.textContent="Ⅱ";
+    return;
+  }
+  newGame();
+});
+againBtn.addEventListener("click",newGame);
+pauseBtn.addEventListener("click",togglePause);
+
+canvas.addEventListener("pointerdown",e=>{
+  if(!running||paused||ended)return;
+  pointer={id:e.pointerId,startX:e.clientX,startY:e.clientY};
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+});
+
+canvas.addEventListener("pointermove",e=>{
+  if(!pointer||pointer.id!==e.pointerId)return;
+  const dx=e.clientX-pointer.startX,dy=e.clientY-pointer.startY;
+  const magnitude=Math.hypot(dx,dy);
+
+  if(magnitude>7){
+    const p=players.find(q=>q.human&&q.alive);
+    if(p)p.targetAngle=Math.atan2(dy,dx);
+  }
+  if(magnitude>105){
+    pointer.startX=e.clientX;
+    pointer.startY=e.clientY;
+  }
+});
+
+function endPointer(e){
+  if(pointer&&pointer.id===e.pointerId)pointer=null;
+}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("lostpointercapture",()=>pointer=null);
+
+addEventListener("keydown",e=>{
+  keys[e.key]=true;
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+  if(e.key==="Escape")togglePause();
+});
+addEventListener("keyup",e=>{keys[e.key]=false});
+
+function initialScreen(){
+  land.fill(0);
+  trailOwner.fill(0);
+  players=[];
+  const p=makePlayer(1,CENTER,CENTER,0,true);
+  players.push(p);
+  paintBase(p);
+  camera.x=CENTER;camera.y=CENTER;
+  dirty=true;
+  updateTerritoryTexture();
+  updateScore();
+}
+
+initialScreen();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
